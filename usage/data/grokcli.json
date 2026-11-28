@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28T15:57:50+01:00",
+  "updated": "2026-11-28T16:00:23+01:00",
   "source": "grok /usage",
   "label": "Grok CLI (terminal)",
   "weekly_used_percent": 4,
