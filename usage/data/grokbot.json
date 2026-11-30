@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-30T00:05+01:00",
-  "weekly_used_percent": 91.8,
+  "updated": "2026-11-30T08:02+01:00",
+  "weekly_used_percent": 92.1,
   "resets_at": "2026-12-01T09:21+01:00",
   "plan": "SuperGrok",
   "by_bot": [
@@ -10,7 +10,7 @@
     },
     {
       "name": "Main Grok Bot",
-      "share_percent": 45
+      "share_percent": 46
     },
     {
       "name": "Pris Tjekker",
@@ -18,7 +18,7 @@
     },
     {
       "name": "Omarchy sync",
-      "share_percent": 1
+      "share_percent": 0
     }
   ]
 }
