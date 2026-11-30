@@ -1,16 +1,16 @@
 {
-  "updated": "2026-11-30T12:04+01:00",
-  "weekly_used_percent": 93.1,
+  "updated": "2026-11-30T16:05+01:00",
+  "weekly_used_percent": 99.1,
   "resets_at": "2026-12-01T09:21+01:00",
   "plan": "SuperGrok",
   "by_bot": [
     {
-      "name": "GROK CLI",
-      "share_percent": 52
+      "name": "Main Grok Bot",
+      "share_percent": 49
     },
     {
-      "name": "Main Grok Bot",
-      "share_percent": 46
+      "name": "GROK CLI",
+      "share_percent": 49
     },
     {
       "name": "Pris Tjekker",
