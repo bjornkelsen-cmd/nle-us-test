@@ -1,12 +1,16 @@
 {
-  "updated": "2026-12-02T08:10+01:00",
-  "weekly_used_percent": 25.5,
+  "updated": "2026-12-02T12:06+01:00",
+  "weekly_used_percent": 36.8,
   "resets_at": "2026-12-08T09:21+01:00",
   "plan": "SuperGrok",
   "by_bot": [
     {
       "name": "Main Grok Bot",
-      "share_percent": 100
+      "share_percent": 99
+    },
+    {
+      "name": "Omarchy sync",
+      "share_percent": 1
     }
   ]
 }
