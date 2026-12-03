@@ -85,15 +85,20 @@
     .readers th{text-align:left;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;padding:12px 14px 8px 0;white-space:nowrap}
     .readers td{padding:8px 14px 8px 0;vertical-align:top;border-top:1px solid var(--line)}
     .readers td:last-child,.readers th:last-child{padding-right:0}
-    .readers td.num,.readers th.num{text-align:right}
+    .readers-sum{margin:0 0 10px;font-size:13px;color:var(--fg);font-weight:500}
+    .readers-sum[hidden]{display:none}
+    .readers-wrap h3 + .readers-sum{margin-top:-2px}
+    .readers td.num,.readers th.num{text-align:right;white-space:nowrap}
     .readers td.ip{color:var(--fg);white-space:nowrap}
-    .readers td.chap,.readers td.when{white-space:nowrap}
-    .readers td.chap{color:var(--brand-2)}
+    .readers td.chap,.readers td.chaps,.readers td.when,.readers td.dato{white-space:nowrap}
+    .readers td.chap,.readers td.chaps{color:var(--brand-2)}
+    .readers td.dato{color:var(--muted)}
     .readers td.type{white-space:nowrap;color:var(--orange)}
     .readers td.type.is-intern{color:var(--magenta)}
     .readers .empty{padding:14px 0}
     .readers td.act,.readers th.act{text-align:right;white-space:nowrap;padding-right:0}
     .readers .markbtn{padding:3px 8px;font-size:10px}
+    .readers tr.is-sub td{color:var(--muted);font-size:11px;letter-spacing:0.04em;padding-top:10px;padding-bottom:12px;border-top:1px solid var(--line)}
     .keyform{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:14px 18px;background:var(--bg-2);border:1px solid var(--line)}
     .keyform label{color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
     .keyform input{flex:1 1 220px;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:13px;padding:8px 10px}
@@ -226,13 +231,16 @@
         <button type="submit">Gem</button>
         <span class="keymsg" id="readers-key-msg" role="status"></span>
       </form>
+      <p class="readers-sum" id="readers-sum" hidden></p>
       <div class="readers-scroll">
         <table class="readers" aria-label="Læsere af Fremmed kontakt">
           <thead>
             <tr>
+              <th scope="col">Dato</th>
               <th scope="col">IP</th>
-              <th scope="col">Kapitel</th>
-              <th scope="col" class="num">Tid (min)</th>
+              <th scope="col" class="num">Antal</th>
+              <th scope="col" class="num">Samlet tid</th>
+              <th scope="col">Kapitler</th>
               <th scope="col">Sted</th>
               <th scope="col">Organisation</th>
               <th scope="col">Sidst set</th>
@@ -240,19 +248,22 @@
             </tr>
           </thead>
           <tbody id="readers-body">
-            <tr><td colspan="8" class="empty">Henter data…</td></tr>
+            <tr><td colspan="9" class="empty">Henter data…</td></tr>
           </tbody>
         </table>
       </div>
       <h3>Egne og interne læsninger</h3>
+      <p class="readers-sum" id="readers-own-sum" hidden></p>
       <div class="readers-scroll">
         <table class="readers is-small" aria-label="Egne og interne læsninger">
           <thead>
             <tr>
               <th scope="col">Type</th>
+              <th scope="col">Dato</th>
               <th scope="col">IP</th>
-              <th scope="col">Kapitel</th>
-              <th scope="col" class="num">Tid (min)</th>
+              <th scope="col" class="num">Antal</th>
+              <th scope="col" class="num">Samlet tid</th>
+              <th scope="col">Kapitler</th>
               <th scope="col">Sted</th>
               <th scope="col">Organisation</th>
               <th scope="col">Sidst set</th>
@@ -260,11 +271,11 @@
             </tr>
           </thead>
           <tbody id="readers-own-body">
-            <tr><td colspan="8" class="empty">Henter data…</td></tr>
+            <tr><td colspan="10" class="empty">Henter data…</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php (kræver nøgle). IP vises afkortet (IPv4 /24, IPv6 /48). Tid er den tid, kapitlet har været synligt i læserens vindue. Egen = Bjørns hjemme-IP; intern = test eller markeret. Tider vises i dansk tid (Europa/København).</p>
+      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php (kræver nøgle). Rækker er samlet pr. læser pr. kalenderdøgn i dansk tid (Europa/København). Antal og samlet læsetid er akkumuleret for det døgn. IP vises afkortet (IPv4 /24, IPv6 /48). Tid er den tid, kapitlerne har været synlige i læserens vindue. Egen = Bjørns hjemme-IP; intern = test eller markeret.</p>
     </section>
 
     <footer>
@@ -654,7 +665,6 @@
       const READERS_URL = "https://kelsen.dk/track.php?list";
       const MARK_URL = "https://kelsen.dk/track.php?mark";
       const KEY_STORE = "fk_list_key";
-      const READERS_MAX = 200;
       const READERS_TZ = "Europe/Copenhagen";
       const AMP = String.fromCharCode(38);
       const ESC = { [AMP]: AMP + "amp;", "<": AMP + "lt;", ">": AMP + "gt;", '"': AMP + "quot;", "'": AMP + "#39;" };
@@ -662,12 +672,61 @@
       const $ = (id) => document.getElementById(id);
       let timer = null;
 
+      const COLS_MAIN = 9;
+      const COLS_OWN = 10;
       const fmtWhen = (iso) => {
         const d = new Date(iso);
         if (Number.isNaN(d.getTime())) return "ukendt";
         return new Intl.DateTimeFormat("da-DK", { timeZone: READERS_TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
       };
-      const fmtMin = (s) => new Intl.NumberFormat("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format((Number(s) || 0) / 60);
+      const dayKey = (iso) => {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "ukendt";
+        const p = new Intl.DateTimeFormat("en-GB", { timeZone: READERS_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+        const get = (t) => (p.find((x) => x.type === t) || {}).value || "";
+        return get("year") + "-" + get("month") + "-" + get("day");
+      };
+      const fmtDay = (key) => {
+        if (!key || key === "ukendt") return "Ukendt dato";
+        const parts = key.split("-");
+        const d = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12));
+        if (Number.isNaN(d.getTime())) return "Ukendt dato";
+        return new Intl.DateTimeFormat("da-DK", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(d);
+      };
+      const fmtDuration = (seconds) => {
+        const s = Math.max(0, Number(seconds) || 0);
+        const totalMin = Math.round(s / 60);
+        if (totalMin < 1) return s > 0 ? "under 1 min" : "0 min";
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (!h) return m + " min";
+        if (!m) return h + " t";
+        return h + " t " + m + " min";
+      };
+      const fmtChapters = (chapters) => {
+        const nums = [];
+        const other = [];
+        const seen = new Set();
+        (chapters || []).forEach((c) => {
+          const raw = String(c || "").trim();
+          if (!raw) return;
+          const m = raw.match(/(\d+)/);
+          if (m) {
+            const n = Number(m[1]);
+            if (!seen.has("n" + n)) { seen.add("n" + n); nums.push(n); }
+          } else if (!seen.has("t" + raw)) {
+            seen.add("t" + raw);
+            other.push(raw);
+          }
+        });
+        nums.sort((a, b) => a - b);
+        if (!nums.length && !other.length) return "\u2014";
+        const kap = nums.length ? "Kap. " + nums.join(", ") : "";
+        return kap && other.length ? kap + "; " + other.join(", ") : (kap || other.join(", "));
+      };
+      const noun = (n, one, many) => n + " " + (n === 1 ? one : many);
+      const summaryText = (readers, reads, seconds) =>
+        noun(readers, "læser", "læsere") + " \u00b7 " + noun(reads, "læsning", "læsninger") + " \u00b7 " + fmtDuration(seconds);
       const getKey = () => { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } };
       const setKey = (k) => { try { if (k) localStorage.setItem(KEY_STORE, k); else localStorage.removeItem(KEY_STORE); } catch (e) { /* ignorer */ } };
 
@@ -676,9 +735,17 @@
         el.className = "badge" + (kind ? " " + kind : "");
         el.textContent = text;
       }
-      function showMsg(text, cols1, cols2) {
-        $("readers-body").innerHTML = '<tr><td colspan="7" class="empty">' + esc(text) + "</td></tr>";
-        $("readers-own-body").innerHTML = '<tr><td colspan="8" class="empty">' + esc(text) + "</td></tr>";
+      function setSum(id, text) {
+        const el = $(id);
+        if (!el) return;
+        if (text) { el.hidden = false; el.textContent = text; }
+        else { el.hidden = true; el.textContent = ""; }
+      }
+      function showMsg(text) {
+        setSum("readers-sum", "");
+        setSum("readers-own-sum", "");
+        $("readers-body").innerHTML = '<tr><td colspan="' + COLS_MAIN + '" class="empty">' + esc(text) + "</td></tr>";
+        $("readers-own-body").innerHTML = '<tr><td colspan="' + COLS_OWN + '" class="empty">' + esc(text) + "</td></tr>";
       }
       function showKeyForm(msg) {
         $("readers-key").hidden = false;
@@ -690,11 +757,107 @@
         $("readers-forget").hidden = false;
         $("readers-key-msg").textContent = "";
       }
-      function cells(e) {
+      function placeOf(e) {
         const w = e.whois || {};
-        const place = [w.city, w.country].filter(Boolean).join(", ") || "ukendt";
-        const org = w.org || w.isp || "ukendt";
-        return { ip: esc(e.ip), chap: esc(e.chapter), min: fmtMin(e.seconds), place: esc(place), org: esc(org), when: esc(fmtWhen(e.ts)) };
+        return [w.city, w.country].filter(Boolean).join(", ") || "ukendt";
+      }
+      function orgOf(e) {
+        const w = e.whois || {};
+        return w.org || w.isp || "ukendt";
+      }
+      function typeLabel(g) {
+        if (g.marked) return "Markeret";
+        const types = g.types || new Set();
+        if (types.has("intern") && types.has("egen")) return "Egen / intern";
+        if (g.type === "intern" || types.has("intern")) return "Intern";
+        return "Egen";
+      }
+      function aggregate(entries) {
+        const map = new Map();
+        (entries || []).forEach((e) => {
+          const reader = e.ip_hash || e.ip || "?";
+          const k = dayKey(e.ts) + "\t" + reader;
+          if (!map.has(k)) map.set(k, []);
+          map.get(k).push(e);
+        });
+        const groups = [];
+        map.forEach((list) => {
+          list.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
+          const latest = list[0];
+          const chapters = [];
+          let seconds = 0;
+          let marked = false;
+          const types = new Set();
+          list.forEach((e) => {
+            seconds += Number(e.seconds) || 0;
+            const ch = e.chapter && String(e.chapter).trim();
+            if (ch && chapters.indexOf(ch) === -1) chapters.push(ch);
+            if (e.marked) marked = true;
+            if (e.type) types.add(e.type);
+          });
+          groups.push({
+            day: dayKey(latest.ts),
+            ip: latest.ip || "",
+            ip_hash: latest.ip_hash || "",
+            count: list.length,
+            seconds: seconds,
+            chapters: chapters,
+            whois: latest.whois || {},
+            ts: latest.ts,
+            type: latest.type,
+            types: types,
+            marked: marked
+          });
+        });
+        groups.sort((a, b) => (a.day === b.day ? Date.parse(b.ts) - Date.parse(a.ts) : b.day.localeCompare(a.day)));
+        return groups;
+      }
+      function totalsOf(groups) {
+        const readers = new Set(groups.map((g) => g.ip_hash || g.ip)).size;
+        const reads = groups.reduce((s, g) => s + g.count, 0);
+        const seconds = groups.reduce((s, g) => s + g.seconds, 0);
+        return { readers: readers, reads: reads, seconds: seconds };
+      }
+      function rowHtml(g, own) {
+        const intern = g.type === "intern" || (g.types && g.types.has("intern")) || g.marked;
+        const cells = [];
+        if (own) {
+          cells.push('<td class="type' + (intern ? " is-intern" : "") + '">' + esc(typeLabel(g)) + "</td>");
+        }
+        cells.push(
+          '<td class="dato">' + esc(fmtDay(g.day)) + "</td>",
+          '<td class="ip">' + esc(g.ip) + "</td>",
+          '<td class="num">' + esc(String(g.count)) + "</td>",
+          '<td class="num">' + esc(fmtDuration(g.seconds)) + "</td>",
+          '<td class="chaps">' + esc(fmtChapters(g.chapters)) + "</td>",
+          "<td>" + esc(placeOf(g)) + "</td>",
+          "<td>" + esc(orgOf(g)) + "</td>",
+          '<td class="when">' + esc(fmtWhen(g.ts)) + "</td>",
+          '<td class="act">' + (own ? (g.marked ? markBtn(g, false) : "") : markBtn(g, true)) + "</td>"
+        );
+        return "<tr>" + cells.join("") + "</tr>";
+      }
+      function renderGroups(tbody, sumId, groups, opts) {
+        if (!groups.length) {
+          setSum(sumId, "");
+          tbody.innerHTML = '<tr><td colspan="' + opts.cols + '" class="empty">' + esc(opts.empty) + "</td></tr>";
+          return;
+        }
+        const t = totalsOf(groups);
+        setSum(sumId, "I alt: " + summaryText(t.readers, t.reads, t.seconds));
+        const rows = [];
+        let i = 0;
+        while (i < groups.length) {
+          const day = groups[i].day;
+          let j = i;
+          while (j < groups.length && groups[j].day === day) j++;
+          const slice = groups.slice(i, j);
+          slice.forEach((g) => { rows.push(rowHtml(g, opts.own)); });
+          const st = totalsOf(slice);
+          rows.push('<tr class="is-sub"><td colspan="' + opts.cols + '">' + esc(fmtDay(day) + " · " + summaryText(st.readers, st.reads, st.seconds)) + "</td></tr>");
+          i = j;
+        }
+        tbody.innerHTML = rows.join("");
       }
 
       async function refreshReaders() {
@@ -718,28 +881,12 @@
           const data = await res.json();
           if (!Array.isArray(data)) throw new Error("uventet svar");
           hideKeyForm();
-          data.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
-          const real = data.filter((e) => !e.type || e.type === "laeser");
-          const own = data.filter((e) => e.type === "egen" || e.type === "intern");
-          setBadge("", real.length + (real.length === 1 ? " læsning" : " læsninger"));
-          $("readers-body").innerHTML = real.length
-            ? real.slice(0, READERS_MAX).map((e) => {
-                const c = cells(e);
-                return "<tr><td class=\"ip\">" + c.ip + "</td><td class=\"chap\">" + c.chap + "</td><td class=\"num\">" + c.min +
-                  "</td><td>" + c.place + "</td><td>" + c.org + "</td><td class=\"when\">" + c.when + "</td>" +
-                  "<td class=\"act\">" + markBtn(e, true) + "</td></tr>";
-              }).join("")
-            : '<tr><td colspan="7" class="empty">Ingen læsere registreret endnu.</td></tr>';
-          $("readers-own-body").innerHTML = own.length
-            ? own.slice(0, READERS_MAX).map((e) => {
-                const c = cells(e);
-                const intern = e.type === "intern";
-                const label = e.marked ? "Markeret" : (intern ? "Intern" : "Egen");
-                return "<tr><td class=\"type" + (intern ? " is-intern" : "") + "\">" + label + "</td><td class=\"ip\">" + c.ip +
-                  "</td><td class=\"chap\">" + c.chap + "</td><td class=\"num\">" + c.min + "</td><td>" + c.place + "</td><td>" + c.org +
-                  "</td><td class=\"when\">" + c.when + "</td><td class=\"act\">" + (e.marked ? markBtn(e, false) : "") + "</td></tr>";
-              }).join("")
-            : '<tr><td colspan="8" class="empty">Ingen egne eller interne læsninger.</td></tr>';
+          const real = aggregate(data.filter((e) => !e.type || e.type === "laeser"));
+          const own = aggregate(data.filter((e) => e.type === "egen" || e.type === "intern"));
+          const rt = totalsOf(real);
+          setBadge("", rt.reads ? noun(rt.readers, "læser", "læsere") + " \u00b7 " + noun(rt.reads, "læsning", "læsninger") : "Ingen læsere");
+          renderGroups($("readers-body"), "readers-sum", real, { own: false, cols: COLS_MAIN, empty: "Ingen læsere registreret endnu." });
+          renderGroups($("readers-own-body"), "readers-own-sum", own, { own: true, cols: COLS_OWN, empty: "Ingen egne eller interne læsninger." });
         } catch (err) {
           setBadge("bad", "Ingen data");
           showMsg("Læserdata kunne ikke hentes fra kelsen.dk/track.php.");
