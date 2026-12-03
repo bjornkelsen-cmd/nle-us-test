@@ -581,7 +581,7 @@
         const pct = Number(b.share_percent) || 0;
         const displayNames = { "GROK CLI": "GROK CLI BOT" };
         const rawName = String(b.name || "");
-        const name = (displayNames[rawName] || rawName).replace(/[<>&]/g, s => ({'<':'<','>':'>','&':'&'}[s]));
+        const name = (displayNames[rawName] || rawName).replace(/[<>&]/g, s => ({'<':'\u0026lt;','>':'\u0026gt;','&':'\u0026amp;'}[s]));
         return `<div class="share"><span class="name">${name}</span><span class="pct">${fmtPct(pct)}</span><div class="bar"><span style="width:${Math.max(0,Math.min(100,pct))}%"></span></div></div>`;
       }).join("");
       document.getElementById("body-grokbot").innerHTML =
@@ -610,7 +610,7 @@
       const READERS_URL = "https://kelsen.dk/track.php?list";
       const READERS_MAX = 200;
       const READERS_TZ = "Europe/Copenhagen";
-      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" }[c]));
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "\u0026amp;", "<": "\u0026lt;", ">": "\u0026gt;", '"': "\u0026quot;", "'": "\u0026#39;" }[c]));
       const fmtWhen = (iso) => {
         const d = new Date(iso);
         if (Number.isNaN(d.getTime())) return "ukendt";
