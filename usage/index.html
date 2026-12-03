@@ -275,7 +275,7 @@
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php (kræver nøgle). Rækker er samlet pr. læser pr. kalenderdøgn i dansk tid (Europa/København). Antal og samlet læsetid er akkumuleret for det døgn. IP vises afkortet (IPv4 /24, IPv6 /48). Tid er den tid, kapitlerne har været synlige i læserens vindue. Egen = Bjørns hjemme-IP; intern = test eller markeret.</p>
+      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php (kræver nøgle). Rækker er samlet pr. afkortet IP pr. kalenderdøgn i dansk tid (Europa/København). Antal og samlet læsetid er akkumuleret for det døgn. IP vises afkortet (IPv4 /24, IPv6 /48). Tid er den tid, kapitlerne har været synlige i læserens vindue. Egen = Bjørns hjemme-IP; intern = test eller markeret.</p>
     </section>
 
     <footer>
@@ -775,7 +775,7 @@
       function aggregate(entries) {
         const map = new Map();
         (entries || []).forEach((e) => {
-          const reader = e.ip_hash || e.ip || "?";
+          const reader = e.ip || e.ip_hash || "?";
           const k = dayKey(e.ts) + "\t" + reader;
           if (!map.has(k)) map.set(k, []);
           map.get(k).push(e);
@@ -785,6 +785,7 @@
           list.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
           const latest = list[0];
           const chapters = [];
+          const hashes = [];
           let seconds = 0;
           let marked = false;
           const types = new Set();
@@ -792,6 +793,8 @@
             seconds += Number(e.seconds) || 0;
             const ch = e.chapter && String(e.chapter).trim();
             if (ch && chapters.indexOf(ch) === -1) chapters.push(ch);
+            const h = e.ip_hash && String(e.ip_hash).toLowerCase();
+            if (h && hashes.indexOf(h) === -1) hashes.push(h);
             if (e.marked) marked = true;
             if (e.type) types.add(e.type);
           });
@@ -799,6 +802,7 @@
             day: dayKey(latest.ts),
             ip: latest.ip || "",
             ip_hash: latest.ip_hash || "",
+            hashes: hashes,
             count: list.length,
             seconds: seconds,
             chapters: chapters,
@@ -813,7 +817,7 @@
         return groups;
       }
       function totalsOf(groups) {
-        const readers = new Set(groups.map((g) => g.ip_hash || g.ip)).size;
+        const readers = new Set(groups.map((g) => g.ip || g.ip_hash)).size;
         const reads = groups.reduce((s, g) => s + g.count, 0);
         const seconds = groups.reduce((s, g) => s + g.seconds, 0);
         return { readers: readers, reads: reads, seconds: seconds };
@@ -893,20 +897,16 @@
         }
       }
 
-      function markBtn(e, makeInternal) {
-        const ip = esc(e.ip || "");
-        const hash = esc(e.ip_hash || "");
+      function markBtn(g, makeInternal) {
+        const ip = esc(g.ip || "");
+        const hashes = (g.hashes && g.hashes.length ? g.hashes : (g.ip_hash ? [g.ip_hash] : []))
+          .map((h) => String(h || "").toLowerCase()).filter((h) => /^[a-f0-9]{64}$/.test(h));
         const label = makeInternal ? "Markér som intern" : "Fjern markering";
         return '<button type="button" class="linkbtn markbtn" data-internal="' + (makeInternal ? "1" : "0") +
-          '" data-ip="' + ip + '" data-hash="' + hash + '">' + label + "</button>";
+          '" data-ip="' + ip + '" data-hashes="' + esc(hashes.join(",")) + '">' + label + "</button>";
       }
 
-      async function setMark(ip, hash, internal) {
-        const key = getKey();
-        if (!key) return;
-        const body = { internal: !!internal };
-        if (ip) body.ip = ip;
-        if (hash) body.ip_hash = hash;
+      async function postMark(key, body) {
         const res = await fetch(MARK_URL, {
           method: "POST",
           cache: "no-store",
@@ -918,9 +918,24 @@
           setBadge("bad", "Forkert nøgle");
           showMsg("Nøglen blev afvist.");
           showKeyForm("Forkert nøgle – prøv igen.");
-          return;
+          const err = new Error("forbidden");
+          err.code = 403;
+          throw err;
         }
         if (!res.ok) throw new Error("HTTP " + res.status);
+        return res;
+      }
+
+      async function setMark(ip, hashes, internal) {
+        const key = getKey();
+        if (!key) return;
+        const list = (hashes || []).map((h) => String(h || "").toLowerCase()).filter((h) => /^[a-f0-9]{64}$/.test(h));
+        const posts = [];
+        if (ip) posts.push({ internal: !!internal, ip: ip });
+        if (!internal) list.forEach((h) => { posts.push({ internal: false, ip_hash: h }); });
+        else if (!ip && list[0]) posts.push({ internal: true, ip_hash: list[0] });
+        if (!posts.length) return;
+        for (let i = 0; i < posts.length; i++) await postMark(key, posts[i]);
         await refreshReaders();
       }
 
@@ -930,8 +945,9 @@
         ev.preventDefault();
         if (btn.disabled) return;
         btn.disabled = true;
-        setMark(btn.getAttribute("data-ip") || "", btn.getAttribute("data-hash") || "", btn.getAttribute("data-internal") === "1")
-          .catch(() => { setBadge("bad", "Kunne ikke markere"); })
+        const hashes = (btn.getAttribute("data-hashes") || "").split(",").filter(Boolean);
+        setMark(btn.getAttribute("data-ip") || "", hashes, btn.getAttribute("data-internal") === "1")
+          .catch((err) => { if (!err || err.code !== 403) setBadge("bad", "Kunne ikke markere"); })
           .finally(() => { btn.disabled = false; });
       });
 
