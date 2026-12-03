@@ -92,6 +92,8 @@
     .readers td.type{white-space:nowrap;color:var(--orange)}
     .readers td.type.is-intern{color:var(--magenta)}
     .readers .empty{padding:14px 0}
+    .readers td.act,.readers th.act{text-align:right;white-space:nowrap;padding-right:0}
+    .readers .markbtn{padding:3px 8px;font-size:10px}
     .keyform{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:14px 18px;background:var(--bg-2);border:1px solid var(--line)}
     .keyform label{color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
     .keyform input{flex:1 1 220px;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:13px;padding:8px 10px}
@@ -234,10 +236,11 @@
               <th scope="col">Sted</th>
               <th scope="col">Organisation</th>
               <th scope="col">Sidst set</th>
+              <th scope="col" class="act"><span class="sr-only">Handling</span></th>
             </tr>
           </thead>
           <tbody id="readers-body">
-            <tr><td colspan="6" class="empty">Henter data…</td></tr>
+            <tr><td colspan="8" class="empty">Henter data…</td></tr>
           </tbody>
         </table>
       </div>
@@ -253,14 +256,15 @@
               <th scope="col">Sted</th>
               <th scope="col">Organisation</th>
               <th scope="col">Sidst set</th>
+              <th scope="col" class="act"><span class="sr-only">Handling</span></th>
             </tr>
           </thead>
           <tbody id="readers-own-body">
-            <tr><td colspan="7" class="empty">Henter data…</td></tr>
+            <tr><td colspan="8" class="empty">Henter data…</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php (kræver nøgle). IP vises afkortet (IPv4 /24, IPv6 /48). Tid er den tid, kapitlet har været synligt i læserens vindue. Egen = Bjørns net eller browser med ejer-mærke; intern = test. Tider vises i dansk tid (Europa/København).</p>
+      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php (kræver nøgle). IP vises afkortet (IPv4 /24, IPv6 /48). Tid er den tid, kapitlet har været synligt i læserens vindue. Egen = Bjørns hjemme-IP; intern = test eller markeret. Tider vises i dansk tid (Europa/København).</p>
     </section>
 
     <footer>
@@ -648,6 +652,7 @@
   <script>
     (function () {
       const READERS_URL = "https://kelsen.dk/track.php?list";
+      const MARK_URL = "https://kelsen.dk/track.php?mark";
       const KEY_STORE = "fk_list_key";
       const READERS_MAX = 200;
       const READERS_TZ = "Europe/Copenhagen";
@@ -672,8 +677,8 @@
         el.textContent = text;
       }
       function showMsg(text, cols1, cols2) {
-        $("readers-body").innerHTML = '<tr><td colspan="6" class="empty">' + esc(text) + "</td></tr>";
-        $("readers-own-body").innerHTML = '<tr><td colspan="7" class="empty">' + esc(text) + "</td></tr>";
+        $("readers-body").innerHTML = '<tr><td colspan="7" class="empty">' + esc(text) + "</td></tr>";
+        $("readers-own-body").innerHTML = '<tr><td colspan="8" class="empty">' + esc(text) + "</td></tr>";
       }
       function showKeyForm(msg) {
         $("readers-key").hidden = false;
@@ -721,23 +726,67 @@
             ? real.slice(0, READERS_MAX).map((e) => {
                 const c = cells(e);
                 return "<tr><td class=\"ip\">" + c.ip + "</td><td class=\"chap\">" + c.chap + "</td><td class=\"num\">" + c.min +
-                  "</td><td>" + c.place + "</td><td>" + c.org + "</td><td class=\"when\">" + c.when + "</td></tr>";
+                  "</td><td>" + c.place + "</td><td>" + c.org + "</td><td class=\"when\">" + c.when + "</td>" +
+                  "<td class=\"act\">" + markBtn(e, true) + "</td></tr>";
               }).join("")
-            : '<tr><td colspan="6" class="empty">Ingen læsere registreret endnu.</td></tr>';
+            : '<tr><td colspan="7" class="empty">Ingen læsere registreret endnu.</td></tr>';
           $("readers-own-body").innerHTML = own.length
             ? own.slice(0, READERS_MAX).map((e) => {
                 const c = cells(e);
                 const intern = e.type === "intern";
-                return "<tr><td class=\"type" + (intern ? " is-intern" : "") + "\">" + (intern ? "Intern" : "Egen") + "</td><td class=\"ip\">" + c.ip +
+                const label = e.marked ? "Markeret" : (intern ? "Intern" : "Egen");
+                return "<tr><td class=\"type" + (intern ? " is-intern" : "") + "\">" + label + "</td><td class=\"ip\">" + c.ip +
                   "</td><td class=\"chap\">" + c.chap + "</td><td class=\"num\">" + c.min + "</td><td>" + c.place + "</td><td>" + c.org +
-                  "</td><td class=\"when\">" + c.when + "</td></tr>";
+                  "</td><td class=\"when\">" + c.when + "</td><td class=\"act\">" + (e.marked ? markBtn(e, false) : "") + "</td></tr>";
               }).join("")
-            : '<tr><td colspan="7" class="empty">Ingen egne eller interne læsninger.</td></tr>';
+            : '<tr><td colspan="8" class="empty">Ingen egne eller interne læsninger.</td></tr>';
         } catch (err) {
           setBadge("bad", "Ingen data");
           showMsg("Læserdata kunne ikke hentes fra kelsen.dk/track.php.");
         }
       }
+
+      function markBtn(e, makeInternal) {
+        const ip = esc(e.ip || "");
+        const hash = esc(e.ip_hash || "");
+        const label = makeInternal ? "Markér som intern" : "Fjern markering";
+        return '<button type="button" class="linkbtn markbtn" data-internal="' + (makeInternal ? "1" : "0") +
+          '" data-ip="' + ip + '" data-hash="' + hash + '">' + label + "</button>";
+      }
+
+      async function setMark(ip, hash, internal) {
+        const key = getKey();
+        if (!key) return;
+        const body = { internal: !!internal };
+        if (ip) body.ip = ip;
+        if (hash) body.ip_hash = hash;
+        const res = await fetch(MARK_URL, {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "X-Track-Key": key },
+          body: JSON.stringify(body)
+        });
+        if (res.status === 403) {
+          setKey("");
+          setBadge("bad", "Forkert nøgle");
+          showMsg("Nøglen blev afvist.");
+          showKeyForm("Forkert nøgle – prøv igen.");
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await refreshReaders();
+      }
+
+      $("readers").addEventListener("click", (ev) => {
+        const btn = ev.target.closest && ev.target.closest(".markbtn");
+        if (!btn) return;
+        ev.preventDefault();
+        if (btn.disabled) return;
+        btn.disabled = true;
+        setMark(btn.getAttribute("data-ip") || "", btn.getAttribute("data-hash") || "", btn.getAttribute("data-internal") === "1")
+          .catch(() => { setBadge("bad", "Kunne ikke markere"); })
+          .finally(() => { btn.disabled = false; });
+      });
 
       $("readers-key").addEventListener("submit", (ev) => {
         ev.preventDefault();
