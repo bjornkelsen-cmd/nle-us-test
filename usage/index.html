@@ -78,8 +78,10 @@
     .readers-wrap{margin-top:40px}
     .readers-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
     .readers-head h2{font-size:22px}
+    .readers-wrap h3{font-size:16px;margin:30px 0 12px}
     .readers-scroll{overflow-x:auto;background:var(--bg-2);border:1px solid var(--line);padding:6px 18px 10px}
     .readers{width:100%;border-collapse:collapse;font-size:13px;color:var(--fg-dim)}
+    .readers.is-small{font-size:12px}
     .readers th{text-align:left;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;padding:12px 14px 8px 0;white-space:nowrap}
     .readers td{padding:8px 14px 8px 0;vertical-align:top;border-top:1px solid var(--line)}
     .readers td:last-child,.readers th:last-child{padding-right:0}
@@ -87,8 +89,18 @@
     .readers td.ip{color:var(--fg);white-space:nowrap}
     .readers td.chap,.readers td.when{white-space:nowrap}
     .readers td.chap{color:var(--brand-2)}
-    .readers tr.is-test td{color:var(--muted);font-style:italic}
+    .readers td.type{white-space:nowrap;color:var(--orange)}
+    .readers td.type.is-intern{color:var(--magenta)}
     .readers .empty{padding:14px 0}
+    .keyform{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:14px 18px;background:var(--bg-2);border:1px solid var(--line)}
+    .keyform label{color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
+    .keyform input{flex:1 1 220px;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:13px;padding:8px 10px}
+    .keyform input:focus{outline:1px solid var(--blue);border-color:var(--blue)}
+    .keyform button,.linkbtn{background:transparent;border:1px solid var(--line);color:var(--fg-dim);font:inherit;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;padding:8px 14px;cursor:pointer}
+    .keyform button:hover,.linkbtn:hover{border-color:var(--brand);color:var(--brand)}
+    .keyform .keymsg{flex-basis:100%;font-size:12px;color:var(--orange);min-height:1em}
+    .linkbtn{padding:4px 10px;font-size:10px}
+    .keyform[hidden],.linkbtn[hidden]{display:none}
     @media (max-width:900px){.grid{grid-template-columns:1fr}}
     @media (max-width:520px){
       .machines{font-size:12px;max-width:none}
@@ -201,8 +213,17 @@
           <p class="kicker" style="margin:0 0 8px">Fremmed kontakt</p>
           <h2 id="readers-title">Læsere – Fremmed kontakt</h2>
         </div>
-        <span class="badge" id="badge-readers">Indlæser</span>
+        <div>
+          <button type="button" class="linkbtn" id="readers-forget" hidden>Glem nøgle</button>
+          <span class="badge" id="badge-readers">Indlæser</span>
+        </div>
       </div>
+      <form class="keyform" id="readers-key" autocomplete="off" hidden>
+        <label for="readers-key-input">Nøgle til læserlisten</label>
+        <input type="password" id="readers-key-input" autocomplete="off" spellcheck="false" />
+        <button type="submit">Gem</button>
+        <span class="keymsg" id="readers-key-msg" role="status"></span>
+      </form>
       <div class="readers-scroll">
         <table class="readers" aria-label="Læsere af Fremmed kontakt">
           <thead>
@@ -220,7 +241,26 @@
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php. Tid er den tid, kapitlet har været synligt i læserens vindue. Tider vises i dansk tid (Europa/København).</p>
+      <h3>Egne og interne læsninger</h3>
+      <div class="readers-scroll">
+        <table class="readers is-small" aria-label="Egne og interne læsninger">
+          <thead>
+            <tr>
+              <th scope="col">Type</th>
+              <th scope="col">IP</th>
+              <th scope="col">Kapitel</th>
+              <th scope="col" class="num">Tid (min)</th>
+              <th scope="col">Sted</th>
+              <th scope="col">Organisation</th>
+              <th scope="col">Sidst set</th>
+            </tr>
+          </thead>
+          <tbody id="readers-own-body">
+            <tr><td colspan="7" class="empty">Henter data…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php (kræver nøgle). Tid er den tid, kapitlet har været synligt i læserens vindue. Egen = Bjørns IP eller browser med ejer-mærke; intern = test. Tider vises i dansk tid (Europa/København).</p>
     </section>
 
     <footer>
@@ -608,56 +648,111 @@
   <script>
     (function () {
       const READERS_URL = "https://kelsen.dk/track.php?list";
+      const KEY_STORE = "fk_list_key";
       const READERS_MAX = 200;
       const READERS_TZ = "Europe/Copenhagen";
-      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "\u0026amp;", "<": "\u0026lt;", ">": "\u0026gt;", '"': "\u0026quot;", "'": "\u0026#39;" }[c]));
+      const AMP = String.fromCharCode(38);
+      const ESC = { [AMP]: AMP + "amp;", "<": AMP + "lt;", ">": AMP + "gt;", '"': AMP + "quot;", "'": AMP + "#39;" };
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ESC[c]);
+      const $ = (id) => document.getElementById(id);
+      let timer = null;
+
       const fmtWhen = (iso) => {
         const d = new Date(iso);
         if (Number.isNaN(d.getTime())) return "ukendt";
         return new Intl.DateTimeFormat("da-DK", { timeZone: READERS_TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
       };
       const fmtMin = (s) => new Intl.NumberFormat("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format((Number(s) || 0) / 60);
-      function setReadersBadge(kind, text) {
-        const el = document.getElementById("badge-readers");
+      const getKey = () => { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } };
+      const setKey = (k) => { try { if (k) localStorage.setItem(KEY_STORE, k); else localStorage.removeItem(KEY_STORE); } catch (e) { /* ignorer */ } };
+
+      function setBadge(kind, text) {
+        const el = $("badge-readers");
         el.className = "badge" + (kind ? " " + kind : "");
         el.textContent = text;
       }
-      function readersMessage(text) {
-        document.getElementById("readers-body").innerHTML = '<tr><td colspan="6" class="empty">' + esc(text) + "</td></tr>";
+      function showMsg(text, cols1, cols2) {
+        $("readers-body").innerHTML = '<tr><td colspan="6" class="empty">' + esc(text) + "</td></tr>";
+        $("readers-own-body").innerHTML = '<tr><td colspan="7" class="empty">' + esc(text) + "</td></tr>";
       }
+      function showKeyForm(msg) {
+        $("readers-key").hidden = false;
+        $("readers-forget").hidden = true;
+        $("readers-key-msg").textContent = msg || "";
+      }
+      function hideKeyForm() {
+        $("readers-key").hidden = true;
+        $("readers-forget").hidden = false;
+        $("readers-key-msg").textContent = "";
+      }
+      function cells(e) {
+        const w = e.whois || {};
+        const place = [w.city, w.country].filter(Boolean).join(", ") || "ukendt";
+        const org = w.org || w.isp || "ukendt";
+        return { ip: esc(e.ip), chap: esc(e.chapter), min: fmtMin(e.seconds), place: esc(place), org: esc(org), when: esc(fmtWhen(e.ts)) };
+      }
+
       async function refreshReaders() {
+        const key = getKey();
+        if (!key) {
+          setBadge("warn", "Nøgle mangler");
+          showMsg("Indtast nøglen for at se læsere.");
+          showKeyForm("");
+          return;
+        }
         try {
-          const res = await fetch(READERS_URL + "&t=" + Date.now(), { cache: "no-store" });
+          const res = await fetch(READERS_URL + "&t=" + Date.now(), { cache: "no-store", headers: { "X-Track-Key": key } });
+          if (res.status === 403) {
+            setKey("");
+            setBadge("bad", "Forkert nøgle");
+            showMsg("Nøglen blev afvist.");
+            showKeyForm("Forkert nøgle – prøv igen.");
+            return;
+          }
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
           if (!Array.isArray(data)) throw new Error("uventet svar");
+          hideKeyForm();
           data.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
-          if (!data.length) {
-            setReadersBadge("", "Ingen læsere endnu");
-            readersMessage("Ingen læsere registreret endnu.");
-            return;
-          }
-          setReadersBadge("", data.length + (data.length === 1 ? " læsning" : " læsninger"));
-          document.getElementById("readers-body").innerHTML = data.slice(0, READERS_MAX).map((e) => {
-            const w = e.whois || {};
-            const place = [w.city, w.country].filter(Boolean).join(", ") || "ukendt";
-            const org = w.org || w.isp || "ukendt";
-            const test = /^TEST/i.test(e.ua || "");
-            return '<tr' + (test ? ' class="is-test" title="Testpost"' : "") + ">" +
-              '<td class="ip">' + esc(e.ip) + "</td>" +
-              '<td class="chap">' + esc(e.chapter) + "</td>" +
-              '<td class="num">' + fmtMin(e.seconds) + "</td>" +
-              "<td>" + esc(place) + "</td>" +
-              "<td>" + esc(org) + "</td>" +
-              '<td class="when">' + esc(fmtWhen(e.ts)) + "</td></tr>";
-          }).join("");
+          const real = data.filter((e) => !e.type || e.type === "laeser");
+          const own = data.filter((e) => e.type === "egen" || e.type === "intern");
+          setBadge("", real.length + (real.length === 1 ? " læsning" : " læsninger"));
+          $("readers-body").innerHTML = real.length
+            ? real.slice(0, READERS_MAX).map((e) => {
+                const c = cells(e);
+                return "<tr><td class=\"ip\">" + c.ip + "</td><td class=\"chap\">" + c.chap + "</td><td class=\"num\">" + c.min +
+                  "</td><td>" + c.place + "</td><td>" + c.org + "</td><td class=\"when\">" + c.when + "</td></tr>";
+              }).join("")
+            : '<tr><td colspan="6" class="empty">Ingen læsere registreret endnu.</td></tr>';
+          $("readers-own-body").innerHTML = own.length
+            ? own.slice(0, READERS_MAX).map((e) => {
+                const c = cells(e);
+                const intern = e.type === "intern";
+                return "<tr><td class=\"type" + (intern ? " is-intern" : "") + "\">" + (intern ? "Intern" : "Egen") + "</td><td class=\"ip\">" + c.ip +
+                  "</td><td class=\"chap\">" + c.chap + "</td><td class=\"num\">" + c.min + "</td><td>" + c.place + "</td><td>" + c.org +
+                  "</td><td class=\"when\">" + c.when + "</td></tr>";
+              }).join("")
+            : '<tr><td colspan="7" class="empty">Ingen egne eller interne læsninger.</td></tr>';
         } catch (err) {
-          setReadersBadge("bad", "Ingen data");
-          readersMessage("Læserdata kunne ikke hentes fra kelsen.dk/track.php.");
+          setBadge("bad", "Ingen data");
+          showMsg("Læserdata kunne ikke hentes fra kelsen.dk/track.php.");
         }
       }
+
+      $("readers-key").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const k = $("readers-key-input").value.trim();
+        if (!k) return;
+        setKey(k);
+        $("readers-key-input").value = "";
+        refreshReaders();
+      });
+      $("readers-forget").addEventListener("click", () => {
+        setKey("");
+        refreshReaders();
+      });
       refreshReaders();
-      setInterval(refreshReaders, 60 * 1000);
+      timer = setInterval(() => { if (getKey()) refreshReaders(); }, 60 * 1000);
     })();
   </script>
 </body>
