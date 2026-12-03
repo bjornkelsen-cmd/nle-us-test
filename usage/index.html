@@ -99,7 +99,11 @@
     .readers td.act,.readers th.act{text-align:right;white-space:nowrap;padding-right:0}
     .readers .markbtn{padding:3px 8px;font-size:10px}
     .readers tr.is-sub td{color:var(--muted);font-size:11px;letter-spacing:0.04em;padding-top:10px;padding-bottom:12px;border-top:1px solid var(--line)}
+    #readers-data[hidden]{display:none}
     .keyform{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:14px 18px;background:var(--bg-2);border:1px solid var(--line)}
+    .keyform.is-minimal{margin:0;padding:8px 0;background:transparent;border:none;max-width:420px}
+    .keyform.is-minimal input{flex:1 1 160px;padding:6px 10px;font-size:13px}
+    .keyform.is-minimal button{padding:6px 12px}
     .keyform label{color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
     .keyform input{flex:1 1 220px;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:13px;padding:8px 10px}
     .keyform input:focus{outline:1px solid var(--blue);border-color:var(--blue)}
@@ -214,7 +218,14 @@
       </article>
     </div>
 
-    <section class="readers-wrap" id="readers" aria-labelledby="readers-title">
+    <section class="readers-wrap" id="readers">
+      <form class="keyform is-minimal" id="readers-key" autocomplete="off">
+        <label for="readers-key-input">Nøgle</label>
+        <input type="password" id="readers-key-input" autocomplete="off" spellcheck="false" />
+        <button type="submit">Gem</button>
+        <span class="keymsg" id="readers-key-msg" role="status"></span>
+      </form>
+      <div id="readers-data" hidden>
       <div class="readers-head">
         <div>
           <p class="kicker" style="margin:0 0 8px">Fremmed kontakt</p>
@@ -222,15 +233,9 @@
         </div>
         <div>
           <button type="button" class="linkbtn" id="readers-forget" hidden>Glem nøgle</button>
-          <span class="badge" id="badge-readers">Indlæser</span>
+          <span class="badge" id="badge-readers"></span>
         </div>
       </div>
-      <form class="keyform" id="readers-key" autocomplete="off" hidden>
-        <label for="readers-key-input">Nøgle til læserlisten</label>
-        <input type="password" id="readers-key-input" autocomplete="off" spellcheck="false" />
-        <button type="submit">Gem</button>
-        <span class="keymsg" id="readers-key-msg" role="status"></span>
-      </form>
       <p class="readers-sum" id="readers-sum" hidden></p>
       <div class="readers-scroll">
         <table class="readers" aria-label="Læsere af Fremmed kontakt">
@@ -275,7 +280,7 @@
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php (kræver nøgle). Rækker er samlet pr. afkortet IP pr. kalenderdøgn i dansk tid (Europa/København). Antal og samlet læsetid er akkumuleret for det døgn. IP vises afkortet (IPv4 /24, IPv6 /48). Tid er den tid, kapitlerne har været synlige i læserens vindue. Egen = Bjørns hjemme-IP; intern = test eller markeret.</p>
+      </div>
     </section>
 
     <footer>
@@ -733,13 +738,20 @@
       function setBadge(kind, text) {
         const el = $("badge-readers");
         el.className = "badge" + (kind ? " " + kind : "");
-        el.textContent = text;
+        el.textContent = text || "";
       }
       function setSum(id, text) {
         const el = $(id);
         if (!el) return;
         if (text) { el.hidden = false; el.textContent = text; }
         else { el.hidden = true; el.textContent = ""; }
+      }
+      function showReadersData() { $("readers-data").hidden = false; }
+      function hideReadersData() {
+        $("readers-data").hidden = true;
+        setSum("readers-sum", "");
+        setSum("readers-own-sum", "");
+        setBadge("", "");
       }
       function showMsg(text) {
         setSum("readers-sum", "");
@@ -748,14 +760,16 @@
         $("readers-own-body").innerHTML = '<tr><td colspan="' + COLS_OWN + '" class="empty">' + esc(text) + "</td></tr>";
       }
       function showKeyForm(msg) {
+        hideReadersData();
         $("readers-key").hidden = false;
         $("readers-forget").hidden = true;
         $("readers-key-msg").textContent = msg || "";
       }
       function hideKeyForm() {
         $("readers-key").hidden = true;
-        $("readers-forget").hidden = false;
         $("readers-key-msg").textContent = "";
+        showReadersData();
+        $("readers-forget").hidden = false;
       }
       function placeOf(e) {
         const w = e.whois || {};
@@ -867,8 +881,6 @@
       async function refreshReaders() {
         const key = getKey();
         if (!key) {
-          setBadge("warn", "Nøgle mangler");
-          showMsg("Indtast nøglen for at se læsere.");
           showKeyForm("");
           return;
         }
@@ -876,8 +888,6 @@
           const res = await fetch(READERS_URL + "&t=" + Date.now(), { cache: "no-store", headers: { "X-Track-Key": key } });
           if (res.status === 403) {
             setKey("");
-            setBadge("bad", "Forkert nøgle");
-            showMsg("Nøglen blev afvist.");
             showKeyForm("Forkert nøgle – prøv igen.");
             return;
           }
@@ -893,7 +903,7 @@
           renderGroups($("readers-own-body"), "readers-own-sum", own, { own: true, cols: COLS_OWN, empty: "Ingen egne eller interne læsninger." });
         } catch (err) {
           setBadge("bad", "Ingen data");
-          showMsg("Læserdata kunne ikke hentes fra kelsen.dk/track.php.");
+          showMsg("Læserdata kunne ikke hentes.");
         }
       }
 
