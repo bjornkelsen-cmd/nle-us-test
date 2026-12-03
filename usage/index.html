@@ -75,6 +75,20 @@
     .machines .svc-icon{display:inline-flex;width:1.15em;height:1.15em;margin:0 auto;color:var(--brand)}
     .machines .svc-icon.is-down{color:var(--red)}
     .machines .svc-icon.is-pending{color:var(--muted)}
+    .readers-wrap{margin-top:40px}
+    .readers-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .readers-head h2{font-size:22px}
+    .readers-scroll{overflow-x:auto;background:var(--bg-2);border:1px solid var(--line);padding:6px 18px 10px}
+    .readers{width:100%;border-collapse:collapse;font-size:13px;color:var(--fg-dim)}
+    .readers th{text-align:left;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;padding:12px 14px 8px 0;white-space:nowrap}
+    .readers td{padding:8px 14px 8px 0;vertical-align:top;border-top:1px solid var(--line)}
+    .readers td:last-child,.readers th:last-child{padding-right:0}
+    .readers td.num,.readers th.num{text-align:right}
+    .readers td.ip{color:var(--fg);white-space:nowrap}
+    .readers td.chap,.readers td.when{white-space:nowrap}
+    .readers td.chap{color:var(--brand-2)}
+    .readers tr.is-test td{color:var(--muted);font-style:italic}
+    .readers .empty{padding:14px 0}
     @media (max-width:900px){.grid{grid-template-columns:1fr}}
     @media (max-width:520px){
       .machines{font-size:12px;max-width:none}
@@ -180,6 +194,34 @@
         <dl class="meta" id="meta-grokbot"></dl>
       </article>
     </div>
+
+    <section class="readers-wrap" id="readers" aria-labelledby="readers-title">
+      <div class="readers-head">
+        <div>
+          <p class="kicker" style="margin:0 0 8px">Fremmed kontakt</p>
+          <h2 id="readers-title">Læsere – Fremmed kontakt</h2>
+        </div>
+        <span class="badge" id="badge-readers">Indlæser</span>
+      </div>
+      <div class="readers-scroll">
+        <table class="readers" aria-label="Læsere af Fremmed kontakt">
+          <thead>
+            <tr>
+              <th scope="col">IP</th>
+              <th scope="col">Kapitel</th>
+              <th scope="col" class="num">Tid (min)</th>
+              <th scope="col">Sted</th>
+              <th scope="col">Organisation</th>
+              <th scope="col">Sidst set</th>
+            </tr>
+          </thead>
+          <tbody id="readers-body">
+            <tr><td colspan="6" class="empty">Henter data…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px">Data fra kelsen.dk/track.php. Tid er den tid, kapitlet har været synligt i læserens vindue. Tider vises i dansk tid (Europa/København).</p>
+    </section>
 
     <footer>
       <span>Sidst forsøgt indlæst: <span id="loaded-at">—</span></span>
@@ -539,7 +581,7 @@
         const pct = Number(b.share_percent) || 0;
         const displayNames = { "GROK CLI": "GROK CLI BOT" };
         const rawName = String(b.name || "");
-        const name = (displayNames[rawName] || rawName).replace(/[<>&]/g, s => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[s]));
+        const name = (displayNames[rawName] || rawName).replace(/[<>&]/g, s => ({'<':'<','>':'>','&':'&'}[s]));
         return `<div class="share"><span class="name">${name}</span><span class="pct">${fmtPct(pct)}</span><div class="bar"><span style="width:${Math.max(0,Math.min(100,pct))}%"></span></div></div>`;
       }).join("");
       document.getElementById("body-grokbot").innerHTML =
@@ -561,6 +603,62 @@
     refresh();
     refreshMachines();
     setInterval(refreshMachines, 60 * 1000);
+  </script>
+
+  <script>
+    (function () {
+      const READERS_URL = "https://kelsen.dk/track.php?list";
+      const READERS_MAX = 200;
+      const READERS_TZ = "Europe/Copenhagen";
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" }[c]));
+      const fmtWhen = (iso) => {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "ukendt";
+        return new Intl.DateTimeFormat("da-DK", { timeZone: READERS_TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
+      };
+      const fmtMin = (s) => new Intl.NumberFormat("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format((Number(s) || 0) / 60);
+      function setReadersBadge(kind, text) {
+        const el = document.getElementById("badge-readers");
+        el.className = "badge" + (kind ? " " + kind : "");
+        el.textContent = text;
+      }
+      function readersMessage(text) {
+        document.getElementById("readers-body").innerHTML = '<tr><td colspan="6" class="empty">' + esc(text) + "</td></tr>";
+      }
+      async function refreshReaders() {
+        try {
+          const res = await fetch(READERS_URL + "&t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (!Array.isArray(data)) throw new Error("uventet svar");
+          data.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
+          if (!data.length) {
+            setReadersBadge("", "Ingen læsere endnu");
+            readersMessage("Ingen læsere registreret endnu.");
+            return;
+          }
+          setReadersBadge("", data.length + (data.length === 1 ? " læsning" : " læsninger"));
+          document.getElementById("readers-body").innerHTML = data.slice(0, READERS_MAX).map((e) => {
+            const w = e.whois || {};
+            const place = [w.city, w.country].filter(Boolean).join(", ") || "ukendt";
+            const org = w.org || w.isp || "ukendt";
+            const test = /^TEST/i.test(e.ua || "");
+            return '<tr' + (test ? ' class="is-test" title="Testpost"' : "") + ">" +
+              '<td class="ip">' + esc(e.ip) + "</td>" +
+              '<td class="chap">' + esc(e.chapter) + "</td>" +
+              '<td class="num">' + fmtMin(e.seconds) + "</td>" +
+              "<td>" + esc(place) + "</td>" +
+              "<td>" + esc(org) + "</td>" +
+              '<td class="when">' + esc(fmtWhen(e.ts)) + "</td></tr>";
+          }).join("");
+        } catch (err) {
+          setReadersBadge("bad", "Ingen data");
+          readersMessage("Læserdata kunne ikke hentes fra kelsen.dk/track.php.");
+        }
+      }
+      refreshReaders();
+      setInterval(refreshReaders, 60 * 1000);
+    })();
   </script>
 </body>
 </html>
