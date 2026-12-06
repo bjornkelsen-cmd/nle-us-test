@@ -1,20 +1,20 @@
 {
   "machine": "m4",
   "host": "MacBook-Pro",
-  "updated": "2026-12-06T11:08:20+01:00",
-  "uptime": "11:08 up 82 days, 5 mins, 1 user, load averages: 3.96 4.04 5.47",
+  "updated": "2026-12-06T12:09:00+01:00",
+  "uptime": "12:09 up 82 days, 1:06, 1 user, load averages: 3.30 3.82 5.29",
   "last_boot": "2026-09-15T12:02:52+02:00",
   "macos": "27.0",
   "model": "Mac16,7",
   "kernel": "27.0.0",
   "tailscale": {
     "status": "up",
-    "checked": "2026-12-06T11:08:20+01:00",
+    "checked": "2026-12-06T12:09:00+01:00",
     "detail": "BackendState Running; Self.Online true"
   },
   "grokbot": {
     "status": "up",
-    "checked": "2026-12-06T11:08:20+01:00",
+    "checked": "2026-12-06T12:09:00+01:00",
     "detail": "process Grok Bot"
   }
 }
