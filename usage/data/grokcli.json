@@ -7,7 +7,7 @@
   "credits_usd": 12.64,
   "plan": "SuperGrok",
   "queue": {
-    "updated": "2026-12-07T20:03:12+01:00",
+    "updated": "2026-12-08T00:04:11+01:00",
     "source": "ai-queue logs/tokens.csv",
     "label": "Kun tokens fra kø-jobs med target grok",
     "today": {
