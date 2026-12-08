@@ -1,12 +1,16 @@
 {
-  "updated": "2026-12-08T20:11+01:00",
-  "weekly_used_percent": 0.3,
+  "updated": "2026-12-09T00:02+01:00",
+  "weekly_used_percent": 9.1,
   "resets_at": "2026-12-15T09:21+01:00",
   "plan": "SuperGrok",
   "by_bot": [
     {
+      "name": "Main Grok Bot",
+      "share_percent": 97
+    },
+    {
       "name": "GROK CLI",
-      "share_percent": 100
+      "share_percent": 3
     }
   ]
 }
