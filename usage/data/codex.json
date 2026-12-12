@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-12T00:01:13+01:00",
+  "updated": "2026-12-12T08:04:02+01:00",
   "five_hour": {
-    "used_percent": 4,
-    "remaining_percent": 96,
-    "resets_at": "2026-12-12T03:37:22+01:00"
+    "used_percent": 0,
+    "remaining_percent": 100,
+    "resets_at": "2026-12-12T13:03:37+01:00"
   },
   "weekly": {
-    "used_percent": 4,
-    "remaining_percent": 96,
-    "resets_at": "2026-12-17T10:50:48+01:00"
+    "used_percent": 0,
+    "remaining_percent": 100,
+    "resets_at": "2026-12-19T08:03:37+01:00"
   }
 }
