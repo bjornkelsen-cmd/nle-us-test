@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-12T08:00:53+01:00",
+  "updated": "2026-12-12T12:00:53+01:00",
   "source": "grok /usage",
   "label": "Grok CLI (terminal)",
-  "weekly_used_percent": 1,
+  "weekly_used_percent": 5,
   "resets_at": "2026-12-17T21:51:00+01:00",
   "credits_usd": 12.64,
   "plan": "SuperGrok",
