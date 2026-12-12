@@ -1,86 +1,4 @@
-<!DOCTYPE html>
-<html lang="da">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex" />
-  <meta name="description" content="Aktuelt forbrug af ChatGPT Codex, Grok CLI og Grok Bot." />
-  <title>Forbrug — NLE</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg:#1a1b26; --bg-2:#16161e; --bg-3:#24283b; --fg:#c0caf5; --fg-dim:#a9b1d6;
-      --muted:#565f89; --brand:#9ece6a; --brand-2:#73daca; --blue:#7aa2f7;
-      --magenta:#bb9af7; --orange:#ff9e64; --red:#f7768e; --line:#3b4261;
-    }
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{background:var(--bg);color:var(--fg);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px;line-height:1.65;min-height:100vh}
-    h1,h2,h3{font-family:Geist,"Geist Fallback",system-ui,sans-serif;font-weight:600;letter-spacing:-0.02em;line-height:1.15}
-    .lattice{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(122,162,247,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(122,162,247,0.04) 1px,transparent 1px);background-size:16px 16px;mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%)}
-    .wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 24px 72px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
-    .mark{display:flex;align-items:center;gap:12px;color:var(--fg);text-decoration:none}
-    .pixel{width:28px;height:28px;image-rendering:pixelated;background:linear-gradient(var(--brand),var(--brand)) 0 0/8px 8px no-repeat,linear-gradient(var(--brand),var(--brand)) 10px 0/8px 8px no-repeat,linear-gradient(var(--brand),var(--brand)) 20px 0/8px 8px no-repeat,linear-gradient(var(--brand),var(--brand)) 0 10px/8px 8px no-repeat,linear-gradient(var(--brand-2),var(--brand-2)) 20px 10px/8px 8px no-repeat,linear-gradient(var(--brand),var(--brand)) 0 20px/8px 8px no-repeat,linear-gradient(var(--brand),var(--brand)) 10px 20px/8px 8px no-repeat,linear-gradient(var(--brand),var(--brand)) 20px 20px/8px 8px no-repeat}
-    .mark b{color:var(--brand);font-weight:600}
-    .mark small{display:block;color:var(--muted);font-size:11px;font-weight:400}
-    .kicker{color:var(--brand);font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin:40px 0 14px}
-    h1{font-size:clamp(36px,6vw,56px);margin-bottom:12px}
-    .lede{max-width:68ch;color:var(--fg-dim);margin-bottom:36px}
-    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-    .card{background:var(--bg-2);border:1px solid var(--line);padding:22px 22px 18px;display:flex;flex-direction:column;gap:16px;min-height:100%;transition:opacity .2s, filter .2s}
-    .card.is-stale,.card.is-missing{opacity:.55;filter:grayscale(.7)}
-    .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-    .card h2{font-size:22px}
-    .plan{color:var(--blue);font-size:11px;letter-spacing:0.1em;text-transform:uppercase}
-    .badge{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;border:1px solid var(--line);color:var(--muted);padding:3px 8px;white-space:nowrap}
-    .badge.warn{border-color:var(--orange);color:var(--orange)}
-    .badge.bad{border-color:var(--red);color:var(--red)}
-    .gauges{display:flex;gap:12px;justify-content:space-around;flex-wrap:wrap}
-    .gauge{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:132px}
-    .gauge svg{display:block}
-    .gauge .label{color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
-    .gauge .nums{text-align:center;font-size:12px;color:var(--fg-dim)}
-    .gauge .nums strong{display:block;color:var(--fg);font-family:Geist,system-ui,sans-serif;font-size:20px;font-weight:600}
-    .meta{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--fg-dim);margin-top:auto}
-    .meta dt{color:var(--muted);font-size:10px;letter-spacing:0.1em;text-transform:uppercase}
-    .shares{display:flex;flex-direction:column;gap:10px}
-    .share{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
-    .share .name{font-size:12px;color:var(--fg)}
-    .share .pct{font-size:12px;color:var(--brand-2)}
-    .bar{grid-column:1 / -1;height:6px;background:var(--bg-3);border:1px solid var(--line)}
-    .bar > span{display:block;height:100%;background:var(--blue)}
-    .stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
-    .stat{background:var(--bg-3);padding:12px 14px}
-    .stat dt{color:var(--muted);font-size:10px;letter-spacing:0.1em;text-transform:uppercase}
-    .stat dd{font-family:Geist,system-ui,sans-serif;font-size:22px;font-weight:600;color:var(--fg);margin-top:2px}
-    .stat dd small{display:block;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:400;color:var(--fg-dim);margin-top:2px}
-    .note{font-size:12px;color:var(--muted)}
-    .empty{color:var(--muted);font-size:13px;padding:18px 0}
-    footer{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-    .machines{width:100%;max-width:28rem;border-collapse:collapse;margin:0 0 28px;font-size:13px;color:var(--fg-dim)}
-    .machines th{text-align:left;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;padding:0 12px 8px 0;white-space:nowrap}
-    .machines td{padding:8px 12px 8px 0;vertical-align:middle;border-top:1px solid var(--line);white-space:nowrap}
-    .machines td:last-child,.machines th:last-child{padding-right:0}
-    .machines .os-icon{display:inline-flex;width:1.2em;height:1.2em;color:var(--brand)}
-    .machines .os-icon.is-apple{color:var(--fg)}
-    .machines .os-icon svg,.machines .svc-icon svg{width:100%;height:100%;display:block;fill:currentColor}
-    .machines .name{color:var(--fg);font-weight:500}
-    .machines .set.is-stale{color:var(--red)}
-    .machines .set.is-pending{color:var(--muted)}
-    .machines col.svc{width:1.7em}
-    .machines th.svc,.machines td.svc{width:1.7em;min-width:1.7em;padding-right:6px;text-align:center}
-    .machines .svc-icon{display:inline-flex;width:1.15em;height:1.15em;margin:0 auto;color:var(--brand)}
-    .machines .svc-icon.is-down{color:var(--red)}
-    .machines .svc-icon.is-pending{color:var(--muted)}
-    .readers-wrap{margin-top:40px}
-    .readers-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-    .readers-head h2{font-size:22px}
-    .readers-wrap h3{font-size:16px;margin:30px 0 12px}
-    .readers-scroll{overflow-x:auto;background:var(--bg-2);border:1px solid var(--line);padding:6px 18px 10px}
-    .readers{width:100%;border-collapse:collapse;font-size:13px;color:var(--fg-dim)}
+[... earlier output omitted: 83 lines, 7334 characters dropped from the start ...]
     .readers.is-small{font-size:12px}
     .readers th{text-align:left;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;padding:12px 14px 8px 0;white-space:nowrap}
     .readers td{padding:8px 14px 8px 0;vertical-align:top;border-top:1px solid var(--line)}
@@ -100,6 +18,19 @@
     .readers .markbtn{padding:3px 8px;font-size:10px}
     .readers tr.is-sub td{color:var(--muted);font-size:11px;letter-spacing:0.04em;padding-top:10px;padding-bottom:12px;border-top:1px solid var(--line)}
     #readers-data[hidden]{display:none}
+    .readers-filters{display:flex;gap:22px;flex-wrap:wrap;align-items:center;margin:0 0 14px;font-size:12px;color:var(--fg-dim)}
+    .readers-filters label{display:inline-flex;gap:8px;align-items:center;cursor:pointer;user-select:none}
+    .readers-filters input{accent-color:var(--brand);width:14px;height:14px;margin:0}
+    .readers td.tagc{white-space:nowrap}
+    .tag{display:inline-block;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;border:1px solid var(--orange);color:var(--orange);padding:1px 7px;line-height:1.5}
+    .tag.is-manual{border-color:var(--magenta);color:var(--magenta)}
+    .tag.is-maybe{border-style:dashed;border-color:var(--muted);color:var(--fg-dim)}
+    .tag.is-override{border-color:var(--blue);color:var(--blue)}
+    .readers tr.is-own-row td{color:var(--muted)}
+    .readers tr.is-own-row td.ip{color:var(--fg-dim)}
+    .readers tr.is-maybe-row td.ip{color:var(--fg-dim)}
+    #own-section[hidden]{display:none}
+    .readers .markbtn + .markbtn{margin-left:6px}
     .keyform{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:14px 18px;background:var(--bg-2);border:1px solid var(--line)}
     .keyform.is-minimal{margin:0;padding:8px 0;background:transparent;border:none;max-width:420px}
     .keyform.is-minimal input{flex:1 1 160px;padding:6px 10px;font-size:13px}
@@ -236,11 +167,16 @@
           <span class="badge" id="badge-readers"></span>
         </div>
       </div>
+      <div class="readers-filters" role="group" aria-label="Filtre">
+        <label><input type="checkbox" id="hide-own" checked /> Skjul egne</label>
+        <label><input type="checkbox" id="hide-maybe" /> Skjul mulige egne</label>
+      </div>
       <p class="readers-sum" id="readers-sum" hidden></p>
       <div class="readers-scroll">
         <table class="readers" aria-label="Læsere af Fremmed kontakt">
           <thead>
             <tr>
+              <th scope="col">Tag</th>
               <th scope="col">Dato</th>
               <th scope="col">IP</th>
               <th scope="col" class="num">Antal</th>
@@ -253,17 +189,18 @@
             </tr>
           </thead>
           <tbody id="readers-body">
-            <tr><td colspan="9" class="empty">Henter data…</td></tr>
+            <tr><td colspan="10" class="empty">Henter data…</td></tr>
           </tbody>
         </table>
       </div>
+      <div id="own-section">
       <h3>Egne og interne læsninger</h3>
       <p class="readers-sum" id="readers-own-sum" hidden></p>
       <div class="readers-scroll">
         <table class="readers is-small" aria-label="Egne og interne læsninger">
           <thead>
             <tr>
-              <th scope="col">Type</th>
+              <th scope="col">Tag</th>
               <th scope="col">Dato</th>
               <th scope="col">IP</th>
               <th scope="col" class="num">Antal</th>
@@ -279,6 +216,7 @@
             <tr><td colspan="10" class="empty">Henter data…</td></tr>
           </tbody>
         </table>
+      </div>
       </div>
       </div>
     </section>
@@ -670,6 +608,9 @@
       const READERS_URL = "https://kelsen.dk/track.php?list";
       const MARK_URL = "https://kelsen.dk/track.php?mark";
       const KEY_STORE = "fk_list_key";
+      const HIDE_OWN_STORE = "fk_hide_own";
+      const HIDE_MAYBE_STORE = "fk_hide_maybe";
+      let lastData = null;
       const READERS_TZ = "Europe/Copenhagen";
       const AMP = String.fromCharCode(38);
       const ESC = { [AMP]: AMP + "amp;", "<": AMP + "lt;", ">": AMP + "gt;", '"': AMP + "quot;", "'": AMP + "#39;" };
@@ -677,7 +618,7 @@
       const $ = (id) => document.getElementById(id);
       let timer = null;
 
-      const COLS_MAIN = 9;
+      const COLS_MAIN = 10;
       const COLS_OWN = 10;
       const fmtWhen = (iso) => {
         const d = new Date(iso);
@@ -779,18 +720,33 @@
         const w = e.whois || {};
         return w.org || w.isp || "ukendt";
       }
-      function typeLabel(g) {
-        if (g.marked) return "Markeret";
+      const REASON_LABEL = { cloudflare: "Cloudflare", ip: "IP", ua: "UA", org: "org", test: "test", manual: "manuel" };
+      const isOwnEntry = (e) => (typeof e.own === "boolean") ? e.own : (e.type === "egen" || e.type === "intern");
+      const isMaybeEntry = (e) => e.maybe_own === true && !isOwnEntry(e);
+      function ownClass(e) { return isOwnEntry(e) ? "own" : (isMaybeEntry(e) ? "maybe" : (e.own_override ? "override" : "ext")); }
+      // Tag-tekst og -klasse for en gruppe (egen · Cloudflare, egen · IP, egen · manuel, mulig egen ...).
+      function tagInfo(g) {
+        if (g.cls === "maybe") return { text: "mulig egen", cls: "is-maybe" };
+        if (g.cls === "override") return { text: "ikke egen (manuel)", cls: "is-override" };
+        if (g.cls !== "own") return null;
+        if (g.marked) return { text: "egen \u00b7 manuel", cls: "is-manual" };
+        const rs = Array.from(g.reasons || []).filter(Boolean);
+        if (rs.length) return { text: "egen \u00b7 " + rs.map((r) => REASON_LABEL[r] || r).join(" / "), cls: rs.length === 1 && rs[0] === "test" ? "is-manual" : "" };
+        // ældre svar uden own_reason
         const types = g.types || new Set();
-        if (types.has("intern") && types.has("egen")) return "Egen / intern";
-        if (g.type === "intern" || types.has("intern")) return "Intern";
-        return "Egen";
+        if (types.has("intern") && types.has("egen")) return { text: "egen / intern", cls: "is-manual" };
+        if (types.has("intern")) return { text: "intern", cls: "is-manual" };
+        return { text: "egen", cls: "" };
+      }
+      function tagCell(g) {
+        const t = tagInfo(g);
+        return '<td class="type tagc">' + (t ? '<span class="tag ' + t.cls + '">' + esc(t.text) + "</span>" : "") + "</td>";
       }
       function aggregate(entries) {
         const map = new Map();
         (entries || []).forEach((e) => {
           const reader = e.ip || e.ip_hash || "?";
-          const k = dayKey(e.ts) + "\t" + reader;
+          const k = dayKey(e.ts) + "\t" + reader + "\t" + ownClass(e);
           if (!map.has(k)) map.set(k, []);
           map.get(k).push(e);
         });
@@ -803,6 +759,7 @@
           let seconds = 0;
           let marked = false;
           const types = new Set();
+          const reasons = new Set();
           list.forEach((e) => {
             seconds += Number(e.seconds) || 0;
             const ch = e.chapter && String(e.chapter).trim();
@@ -811,6 +768,7 @@
             if (h && hashes.indexOf(h) === -1) hashes.push(h);
             if (e.marked) marked = true;
             if (e.type) types.add(e.type);
+            if (e.own_reason && isOwnEntry(e)) reasons.add(e.own_reason);
           });
           groups.push({
             day: dayKey(latest.ts),
@@ -824,6 +782,8 @@
             ts: latest.ts,
             type: latest.type,
             types: types,
+            reasons: reasons,
+            cls: ownClass(latest),
             marked: marked
           });
         });
@@ -836,13 +796,22 @@
         const seconds = groups.reduce((s, g) => s + g.seconds, 0);
         return { readers: readers, reads: reads, seconds: seconds };
       }
-      function rowHtml(g, own) {
-        const intern = g.type === "intern" || (g.types && g.types.has("intern")) || g.marked;
-        const cells = [];
-        if (own) {
-          cells.push('<td class="type' + (intern ? " is-intern" : "") + '">' + esc(typeLabel(g)) + "</td>");
+      function actionHtml(g) {
+        const btns = [];
+        if (g.cls === "own") {
+          if (g.marked) btns.push(markBtn(g, false));
+          else if (g.reasons && g.reasons.size && !(g.reasons.size === 1 && g.reasons.has("test"))) btns.push(notOwnBtn(g, true));
+        } else {
+          btns.push(markBtn(g, true));
+          if (g.cls === "maybe") btns.push(notOwnBtn(g, true));
+          if (g.cls === "override") btns.push(notOwnBtn(g, false));
         }
-        cells.push(
+        return btns.join("");
+      }
+      function rowHtml(g) {
+        const rowCls = g.cls === "own" ? "is-own-row" : (g.cls === "maybe" ? "is-maybe-row" : "");
+        const cells = [
+          tagCell(g),
           '<td class="dato">' + esc(fmtDay(g.day)) + "</td>",
           '<td class="ip">' + esc(g.ip) + "</td>",
           '<td class="num">' + esc(String(g.count)) + "</td>",
@@ -851,9 +820,9 @@
           "<td>" + esc(placeOf(g)) + "</td>",
           "<td>" + esc(orgOf(g)) + "</td>",
           '<td class="when">' + esc(fmtWhen(g.ts)) + "</td>",
-          '<td class="act">' + (own ? (g.marked ? markBtn(g, false) : "") : markBtn(g, true)) + "</td>"
-        );
-        return "<tr>" + cells.join("") + "</tr>";
+          '<td class="act">' + actionHtml(g) + "</td>"
+        ];
+        return '<tr' + (rowCls ? ' class="' + rowCls + '"' : "") + ">" + cells.join("") + "</tr>";
       }
       function renderGroups(tbody, sumId, groups, opts) {
         if (!groups.length) {
@@ -870,12 +839,32 @@
           let j = i;
           while (j < groups.length && groups[j].day === day) j++;
           const slice = groups.slice(i, j);
-          slice.forEach((g) => { rows.push(rowHtml(g, opts.own)); });
+          slice.forEach((g) => { rows.push(rowHtml(g)); });
           const st = totalsOf(slice);
           rows.push('<tr class="is-sub"><td colspan="' + opts.cols + '">' + esc(fmtDay(day) + " · " + summaryText(st.readers, st.reads, st.seconds)) + "</td></tr>");
           i = j;
         }
         tbody.innerHTML = rows.join("");
+      }
+
+      const hideOwnOn = () => $("hide-own").checked;
+      const hideMaybeOn = () => $("hide-maybe").checked;
+      // Filtre: «Skjul egne» (standard til) flytter egne til sektionen nederst; slået fra vises de med tag i hovedlisten.
+      // «Skjul mulige egne» (standard fra) fjerner heuristiske poster fra hovedlisten.
+      function renderReaders() {
+        const data = lastData;
+        if (!Array.isArray(data)) return;
+        const hideOwn = hideOwnOn();
+        const hideMaybe = hideMaybeOn();
+        const ownEntries = data.filter(isOwnEntry);
+        const readerEntries = data.filter((e) => !isOwnEntry(e) && !(hideMaybe && isMaybeEntry(e)));
+        const mainEntries = hideOwn ? readerEntries : data.filter((e) => isOwnEntry(e) || !(hideMaybe && isMaybeEntry(e)));
+        const real = aggregate(mainEntries);
+        const rt = totalsOf(aggregate(readerEntries));
+        setBadge("", rt.reads ? noun(rt.readers, "læser", "læsere") + " \u00b7 " + noun(rt.reads, "læsning", "læsninger") : "Ingen læsere");
+        renderGroups($("readers-body"), "readers-sum", real, { cols: COLS_MAIN, empty: "Ingen læsere registreret endnu." });
+        $("own-section").hidden = !hideOwn;
+        renderGroups($("readers-own-body"), "readers-own-sum", aggregate(ownEntries), { cols: COLS_OWN, empty: "Ingen egne eller interne læsninger." });
       }
 
       async function refreshReaders() {
@@ -895,12 +884,8 @@
           const data = await res.json();
           if (!Array.isArray(data)) throw new Error("uventet svar");
           hideKeyForm();
-          const real = aggregate(data.filter((e) => !e.type || e.type === "laeser"));
-          const own = aggregate(data.filter((e) => e.type === "egen" || e.type === "intern"));
-          const rt = totalsOf(real);
-          setBadge("", rt.reads ? noun(rt.readers, "læser", "læsere") + " \u00b7 " + noun(rt.reads, "læsning", "læsninger") : "Ingen læsere");
-          renderGroups($("readers-body"), "readers-sum", real, { own: false, cols: COLS_MAIN, empty: "Ingen læsere registreret endnu." });
-          renderGroups($("readers-own-body"), "readers-own-sum", own, { own: true, cols: COLS_OWN, empty: "Ingen egne eller interne læsninger." });
+          lastData = data;
+          renderReaders();
         } catch (err) {
           setBadge("bad", "Ingen data");
           showMsg("Læserdata kunne ikke hentes.");
@@ -914,6 +899,13 @@
         const label = makeInternal ? "Markér som intern" : "Fjern markering";
         return '<button type="button" class="linkbtn markbtn" data-internal="' + (makeInternal ? "1" : "0") +
           '" data-ip="' + ip + '" data-hashes="' + esc(hashes.join(",")) + '">' + label + "</button>";
+      }
+
+      function notOwnBtn(g, on) {
+        const ip = esc(g.ip || "");
+        const h = (g.hashes && g.hashes.length ? g.hashes[0] : (g.ip_hash || "")).toString().toLowerCase();
+        return '<button type="button" class="linkbtn markbtn" data-notown="' + (on ? "1" : "0") + '" data-ip="' + ip +
+          '" data-hash="' + esc(/^[a-f0-9]{64}$/.test(h) ? h : "") + '">' + (on ? "Ikke egen" : "Gendan tag") + "</button>";
       }
 
       async function postMark(key, body) {
@@ -949,12 +941,27 @@
         await refreshReaders();
       }
 
+      async function setNotOwn(ip, hash, on) {
+        const key = getKey();
+        if (!key) return;
+        const body = { not_own: !!on };
+        if (ip) body.ip = ip; else if (hash) body.ip_hash = hash; else return;
+        await postMark(key, body);
+        await refreshReaders();
+      }
+
       $("readers").addEventListener("click", (ev) => {
         const btn = ev.target.closest && ev.target.closest(".markbtn");
         if (!btn) return;
         ev.preventDefault();
         if (btn.disabled) return;
         btn.disabled = true;
+        if (btn.hasAttribute("data-notown")) {
+          setNotOwn(btn.getAttribute("data-ip") || "", btn.getAttribute("data-hash") || "", btn.getAttribute("data-notown") === "1")
+            .catch((err) => { if (!err || err.code !== 403) setBadge("bad", "Kunne ikke gemme"); })
+            .finally(() => { btn.disabled = false; });
+          return;
+        }
         const hashes = (btn.getAttribute("data-hashes") || "").split(",").filter(Boolean);
         setMark(btn.getAttribute("data-ip") || "", hashes, btn.getAttribute("data-internal") === "1")
           .catch((err) => { if (!err || err.code !== 403) setBadge("bad", "Kunne ikke markere"); })
@@ -972,6 +979,18 @@
       $("readers-forget").addEventListener("click", () => {
         setKey("");
         refreshReaders();
+      });
+      try {
+        $("hide-own").checked = localStorage.getItem(HIDE_OWN_STORE) !== "0";
+        $("hide-maybe").checked = localStorage.getItem(HIDE_MAYBE_STORE) === "1";
+      } catch (e) { /* ignorer */ }
+      $("hide-own").addEventListener("change", () => {
+        try { localStorage.setItem(HIDE_OWN_STORE, hideOwnOn() ? "1" : "0"); } catch (e) { /* ignorer */ }
+        renderReaders();
+      });
+      $("hide-maybe").addEventListener("change", () => {
+        try { localStorage.setItem(HIDE_MAYBE_STORE, hideMaybeOn() ? "1" : "0"); } catch (e) { /* ignorer */ }
+        renderReaders();
       });
       refreshReaders();
       timer = setInterval(() => { if (getKey()) refreshReaders(); }, 60 * 1000);
