@@ -1,19 +1,19 @@
 {
   "machine": "air-omarchy",
   "host": "air-omarchy",
-  "updated": "2026-12-17T16:00:44+01:00",
-  "uptime": "up 1 day, 16 hours, 21 minutes",
+  "updated": "2026-12-17T17:00:44+01:00",
+  "uptime": "up 1 day, 17 hours, 21 minutes",
   "last_boot": "2026-12-15T23:39:22+01:00",
   "omarchy": "4.6.1-1",
   "kernel": "7.3.6-arch1-5-t2",
   "tailscale": {
     "status": "up",
-    "checked": "2026-12-17T16:00:44+01:00",
+    "checked": "2026-12-17T17:00:44+01:00",
     "detail": "BackendState Running; Self.Online true"
   },
   "grokbot": {
     "status": "up",
-    "checked": "2026-12-17T16:00:44+01:00",
+    "checked": "2026-12-17T17:00:44+01:00",
     "detail": "process grok-bot"
   }
 }
