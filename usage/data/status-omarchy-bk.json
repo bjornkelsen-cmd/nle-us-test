@@ -1,24 +1,24 @@
 {
   "machine": "omarchy-bk",
   "host": "omarchy-bk",
-  "updated": "2026-12-19T00:00:19+01:00",
-  "uptime": "up 1 hour, 12 minutes",
-  "last_boot": "2026-12-18T22:47:24+01:00",
+  "updated": "2026-12-19T08:30:33+01:00",
+  "uptime": "up 0 minute",
+  "last_boot": "2026-12-19T08:30:10+01:00",
   "omarchy": "4.6.1-1",
   "kernel": "7.3.7-1-1-ARCH",
   "ha": {
     "status": "up",
-    "checked": "2026-12-19T00:00:19+01:00",
+    "checked": "2026-12-19T08:30:33+01:00",
     "detail": "http 200 /manifest.json; process running"
   },
   "tailscale": {
-    "status": "up",
-    "checked": "2026-12-19T00:00:19+01:00",
-    "detail": "BackendState Running; Self.Online true"
+    "status": "down",
+    "checked": "2026-12-19T08:30:33+01:00",
+    "detail": "BackendState NoState; Self.Online false"
   },
   "grokbot": {
-    "status": "up",
-    "checked": "2026-12-19T00:00:19+01:00",
-    "detail": "process grok-bot"
+    "status": "down",
+    "checked": "2026-12-19T08:30:33+01:00",
+    "detail": "app present, process not running"
   }
 }
