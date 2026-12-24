@@ -1,16 +1,20 @@
 {
-  "updated": "2026-12-24T00:04+01:00",
+  "updated": "2026-12-24T08:06+01:00",
   "weekly_used_percent": 2.8,
   "resets_at": "2026-12-28T23:56+01:00",
   "plan": "Grok Bot Plan",
   "by_bot": [
     {
       "name": "Main Grok Bot",
-      "share_percent": 92
+      "share_percent": 91
     },
     {
       "name": "GROK CLI",
       "share_percent": 8
+    },
+    {
+      "name": "Bilen",
+      "share_percent": 1
     }
   ]
 }
