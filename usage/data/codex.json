@@ -1,9 +1,9 @@
 {
-  "updated": "2026-12-28T08:04:25+01:00",
+  "updated": "2026-12-28T12:02:25+01:00",
   "five_hour": {
-    "used_percent": 0,
-    "remaining_percent": 100,
-    "resets_at": "2026-12-28T13:04:01+01:00"
+    "used_percent": 1,
+    "remaining_percent": 99,
+    "resets_at": "2026-12-28T16:44:43+01:00"
   },
   "weekly": {
     "used_percent": 0,
