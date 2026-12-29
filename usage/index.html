@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
-  <meta name="description" content="Aktuelt forbrug af ChatGPT Codex, Grok CLI og Grok Bot." />
+  <meta name="description" content="Aktuelt forbrug af ChatGPT Codex, Grok CLI, Grok Bot og OpenAI API." />
   <title>Forbrug — NLE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
     .kicker{color:var(--brand);font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin:40px 0 14px}
     h1{font-size:clamp(36px,6vw,56px);margin-bottom:12px}
     .lede{max-width:68ch;color:var(--fg-dim);margin-bottom:36px}
-    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
     .card{background:var(--bg-2);border:1px solid var(--line);padding:22px 22px 18px;display:flex;flex-direction:column;gap:16px;min-height:100%;transition:opacity .2s, filter .2s}
     .card.is-stale,.card.is-missing{opacity:.55;filter:grayscale(.7)}
     .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -144,7 +144,7 @@
 
     <p class="kicker">Dashboard</p>
     <h1>Forbrug</h1>
-    <p class="lede">Aktuelt forbrug af ChatGPT Codex/Work, Grok CLI og Grok Bot. Tallene er offentlige procenter, tidspunkter og token-totaler — uden kontonavne eller nøgler. Tider vises i dansk tid (Europa/København).</p>
+    <p class="lede">Aktuelt forbrug af ChatGPT Codex/Work, Grok CLI, Grok Bot og OpenAI API. Tallene er offentlige procenter, tidspunkter og token-totaler — uden kontonavne eller nøgler. Tider vises i dansk tid (Europa/København).</p>
 
     <table class="machines" id="machine-status" aria-label="Maskinstatus">
       <colgroup>
@@ -228,6 +228,18 @@
         </div>
         <div id="body-grokbot" class="empty">Henter data…</div>
         <dl class="meta" id="meta-grokbot"></dl>
+      </article>
+
+      <article class="card" id="card-openai" data-source="openai">
+        <div class="card-head">
+          <div>
+            <h2>OpenAI API</h2>
+            <div class="plan" id="plan-openai">saldo og Home Assistant-nøgle</div>
+          </div>
+          <span class="badge" id="badge-openai">Indlæser</span>
+        </div>
+        <div id="body-openai" class="empty">Henter data…</div>
+        <dl class="meta" id="meta-openai"></dl>
       </article>
     </div>
 
@@ -465,7 +477,7 @@
 
     const STALE_MS = 6 * 60 * 60 * 1000;
     const TZ = "Europe/Copenhagen";
-    const files = ["codex", "grokcli", "grokbot"];
+    const files = ["codex", "grokcli", "grokbot", "openai"];
 
     function fmtDateTime(iso) {
       if (!iso) return "ukendt";
@@ -672,11 +684,64 @@
       ]);
     }
 
+    function fmtUsdFine(n) {
+      if (n == null || Number.isNaN(Number(n))) return "—";
+      const v = Number(n);
+      const digits = (v !== 0 && Math.abs(v) < 0.01) ? 4 : 2;
+      return new Intl.NumberFormat("da-DK", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+    }
+
+    function renderOpenai(data) {
+      if (!data || data.error || (!data.updated && data.balance_usd == null)) {
+        setState("openai", "missing");
+        setBadge("openai", "bad", "Ingen data");
+        document.getElementById("body-openai").innerHTML = '<p class="empty">Ingen fil endnu, eller den kunne ikke læses.</p>';
+        document.getElementById("meta-openai").innerHTML = "";
+        return;
+      }
+      const status = data.status || "ok";
+      const stale = isStale(data.updated);
+      if (status === "no_key") {
+        setState("openai", stale ? "stale" : "ok");
+        setBadge("openai", "warn", "Afventer nøgle");
+      } else if (status !== "ok") {
+        setState("openai", "stale");
+        setBadge("openai", "warn", "Fejl ved aflæsning");
+      } else {
+        setState("openai", stale ? "stale" : "ok");
+        setBadge("openai", stale ? "warn" : "", stale ? "Forældet" : "Aktuel");
+      }
+      const spend = data.month_spend_usd;
+      const limit = data.month_limit_usd;
+      const pct = (spend != null && limit) ? Math.max(0, Math.min(100, Number(spend) / Number(limit) * 100)) : 0;
+      const esc = s => String(s).replace(/[<>&]/g, c => ({'<':'\u0026lt;','>':'\u0026gt;','&':'\u0026amp;'}[c]));
+      const scopeNote = data.month_spend_scope === "organization"
+        ? "hele organisationen"
+        : esc(data.month_spend_label || "Home Assistant") + "-nøglen";
+      const reload = data.auto_reload || {};
+      document.getElementById("body-openai").innerHTML =
+        '<div class="stats">' +
+          '<div class="stat"><dt>Saldo tilbage</dt><dd>' + fmtUsdFine(data.balance_usd) +
+            '<small>' + (data.balance_estimated === false ? "" : "beregnet") + '</small></dd></div>' +
+          '<div class="stat"><dt>Denne måned</dt><dd>' + fmtUsdFine(spend) +
+            '<small>af ' + fmtUsd(limit) + ' · ' + scopeNote + '</small></dd></div>' +
+        '</div>' +
+        '<div class="shares"><div class="share"><span class="name">Månedligt loft</span><span class="pct">' + fmtPct(pct) +
+        '</span><div class="bar"><span style="width:' + pct + '%;background:' + colorFor(pct) + '"></span></div></div></div>';
+      const extra = [];
+      if (data.total_spend_usd != null) extra.push('<div><dt>Forbrug i alt</dt><dd>' + fmtUsdFine(data.total_spend_usd) + '</dd></div>');
+      if (reload.enabled) extra.push('<div><dt>Automatisk optankning</dt><dd>ved ' + fmtUsd(reload.threshold_usd) + ' op til ' + fmtUsd(reload.target_usd) + '</dd></div>');
+      if (status !== "ok" && data.status_message) extra.push('<div><dt>Status</dt><dd>' + esc(data.status_message) + '</dd></div>');
+      if (status !== "ok" && data.checked_at) extra.push('<div><dt>Sidst forsøgt</dt><dd>' + fmtDateTime(data.checked_at) + '</dd></div>');
+      setMeta("openai", data.updated, extra);
+    }
+
     async function refresh() {
-      const [codex, grokcli, grokbot] = await Promise.all(files.map(load));
+      const [codex, grokcli, grokbot, openai] = await Promise.all(files.map(load));
       renderCodex(codex);
       renderGrokCli(grokcli);
       renderGrokBot(grokbot);
+      renderOpenai(openai);
       document.getElementById("loaded-at").textContent = fmtDateTime(new Date().toISOString());
     }
 
