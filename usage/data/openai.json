@@ -1,10 +1,10 @@
 {
   "updated": "2026-12-29T22:41:00+01:00",
-  "checked_at": "2026-12-29T22:52:54+01:00",
+  "checked_at": "2026-12-29T22:56:13+01:00",
   "source": "aflæst på OpenAI-kontoen",
   "label": "OpenAI API",
-  "status": "no_key",
-  "status_message": "Admin-nøglen er ikke lagt på M2 endnu",
+  "status": "error",
+  "status_message": "OpenAI svarede HTTP 403 på /organization/costs",
   "balance_usd": 9.99,
   "balance_estimated": false,
   "total_spend_usd": 0.0019,
