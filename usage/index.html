@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
-  <meta name="description" content="Aktuelt forbrug af ChatGPT Codex, Grok CLI, Grok Bot og OpenAI API." />
+  <meta name="description" content="Aktuelt forbrug af ChatGPT Codex, Grok Bot og OpenAI API." />
   <title>Forbrug — NLE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,7 +28,7 @@
     .kicker{color:var(--brand);font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin:40px 0 14px}
     h1{font-size:clamp(36px,6vw,56px);margin-bottom:12px}
     .lede{max-width:68ch;color:var(--fg-dim);margin-bottom:36px}
-    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
     .card{background:var(--bg-2);border:1px solid var(--line);padding:22px 22px 18px;display:flex;flex-direction:column;gap:16px;min-height:100%;transition:opacity .2s, filter .2s}
     .card.is-stale,.card.is-missing{opacity:.55;filter:grayscale(.7)}
     .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -144,7 +144,7 @@
 
     <p class="kicker">Dashboard</p>
     <h1>Forbrug</h1>
-    <p class="lede">Aktuelt forbrug af ChatGPT Codex/Work, Grok CLI, Grok Bot og OpenAI API. Tallene er offentlige procenter, tidspunkter og token-totaler — uden kontonavne eller nøgler. Tider vises i dansk tid (Europa/København).</p>
+    <p class="lede">Aktuelt forbrug af ChatGPT Codex/Work, Grok Bot og OpenAI API. Tallene er offentlige procenter, tidspunkter og token-totaler — uden kontonavne eller nøgler. Tider vises i dansk tid (Europa/København).</p>
 
     <table class="machines" id="machine-status" aria-label="Maskinstatus">
       <colgroup>
@@ -204,18 +204,6 @@
         </div>
         <div id="body-codex" class="empty">Henter data…</div>
         <dl class="meta" id="meta-codex"></dl>
-      </article>
-
-      <article class="card" id="card-grokcli" data-source="grokcli">
-        <div class="card-head">
-          <div>
-            <h2>Grok CLI (terminal)</h2>
-            <div class="plan" id="plan-grokcli">ugentlig kvote</div>
-          </div>
-          <span class="badge" id="badge-grokcli">Indlæser</span>
-        </div>
-        <div id="body-grokcli" class="empty">Henter data…</div>
-        <dl class="meta" id="meta-grokcli"></dl>
       </article>
 
       <article class="card" id="card-grokbot" data-source="grokbot">
@@ -477,7 +465,7 @@
 
     const STALE_MS = 6 * 60 * 60 * 1000;
     const TZ = "Europe/Copenhagen";
-    const files = ["codex", "grokcli", "grokbot", "openai"];
+    const files = ["codex", "grokbot", "openai"];
 
     function fmtDateTime(iso) {
       if (!iso) return "ukendt";
@@ -609,51 +597,6 @@
       return null;
     }
 
-    function renderGrokCli(data) {
-      const hasQuota = data && !data.error && data.weekly_used_percent != null;
-      const q = queueFrom(data || {});
-      const updated = hasQuota ? data.updated : (q && q.updated) || (data && data.updated);
-      if (!hasQuota && !q) {
-        setState("grokcli", "missing");
-        setBadge("grokcli", "bad", "Ingen data");
-        document.getElementById("body-grokcli").innerHTML = '<p class="empty">Ingen fil endnu, eller den kunne ikke læses.</p>';
-        document.getElementById("meta-grokcli").innerHTML = "";
-        return;
-      }
-      const stale = isStale(updated);
-      setState("grokcli", stale ? "stale" : "ok");
-      setBadge("grokcli", stale ? "warn" : "", stale ? "Forældet" : "Aktuel");
-      if (data.plan) document.getElementById("plan-grokcli").textContent = data.plan;
-      else document.getElementById("plan-grokcli").textContent = hasQuota ? "ugentlig kvote" : "kø-jobs";
-
-      const used = data.weekly_used_percent;
-      const remaining = used == null ? null : Math.max(0, 100 - Number(used));
-      let body = "";
-      if (hasQuota) {
-        body += '<div class="gauges">' + gauge(used, remaining, "Uge") + "</div>";
-      }
-      if (q) {
-        const t = q.today || {};
-        const w = q.week || {};
-        body += `
-        <div class="stats">
-          <div class="stat">
-            <dt>Kø i dag</dt>
-            <dd>${fmtInt(t.total_tokens)}<small>${fmtInt(t.jobs)} job · ${fmtInt(t.input_tokens)} ind / ${fmtInt(t.output_tokens)} ud</small></dd>
-          </div>
-          <div class="stat">
-            <dt>Kø, seneste 7 dage</dt>
-            <dd>${fmtInt(w.total_tokens)}<small>${fmtInt(w.jobs)} job · ${fmtInt(w.input_tokens)} ind / ${fmtInt(w.output_tokens)} ud</small></dd>
-          </div>
-        </div>`;
-      }
-      document.getElementById("body-grokcli").innerHTML = body;
-      const extra = [];
-      if (hasQuota && data.credits_usd != null) extra.push(`<div><dt>Credits</dt><dd>${fmtUsd(data.credits_usd)}</dd></div>`);
-      if (hasQuota && data.resets_at) extra.push(`<div><dt>Nulstilles</dt><dd>${fmtDateTime(data.resets_at)}</dd></div>`);
-      setMeta("grokcli", updated, extra);
-    }
-
     function renderGrokBot(data) {
       if (data.error || !data.updated) {
         setState("grokbot", "missing");
@@ -737,9 +680,8 @@
     }
 
     async function refresh() {
-      const [codex, grokcli, grokbot, openai] = await Promise.all(files.map(load));
+      const [codex, grokbot, openai] = await Promise.all(files.map(load));
       renderCodex(codex);
-      renderGrokCli(grokcli);
       renderGrokBot(grokbot);
       renderOpenai(openai);
       document.getElementById("loaded-at").textContent = fmtDateTime(new Date().toISOString());
