@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-29T08:03+01:00",
-  "weekly_used_percent": 0.2,
+  "updated": "2026-12-29T12:10+01:00",
+  "weekly_used_percent": 6.4,
   "resets_at": "2027-01-04T23:56+01:00",
   "plan": "Grok Bot Plan",
   "by_bot": [
-    { "name": "GROK CLI", "share_percent": 65 },
-    { "name": "Bilen", "share_percent": 35 },
-    { "name": "Main Grok Bot", "share_percent": 0 },
-    { "name": "Jarvis", "share_percent": 0 },
+    { "name": "GROK CLI", "share_percent": 51 },
+    { "name": "Main Grok Bot", "share_percent": 43 },
+    { "name": "Jarvis", "share_percent": 5 },
+    { "name": "Bilen", "share_percent": 1 },
     { "name": "Filmsite Bot", "share_percent": 0 },
     { "name": "Omarchy sync", "share_percent": 0 }
   ]
