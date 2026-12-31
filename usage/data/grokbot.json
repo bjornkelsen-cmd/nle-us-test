@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-31T12:07+01:00",
-  "weekly_used_percent": 35.3,
+  "updated": "2026-12-31T16:10+01:00",
+  "weekly_used_percent": 39.3,
   "resets_at": "2027-01-04T23:56+01:00",
   "plan": "Grok Bot Plan",
   "by_bot": [
-    { "name": "GROK CLI", "share_percent": 47 },
-    { "name": "Main Grok Bot", "share_percent": 46 },
+    { "name": "Main Grok Bot", "share_percent": 47 },
+    { "name": "GROK CLI", "share_percent": 46 },
     { "name": "Deleted bots, group chats and other people's bots", "share_percent": 5 },
     { "name": "Jarvis", "share_percent": 1 },
     { "name": "Bilen", "share_percent": 1 },
