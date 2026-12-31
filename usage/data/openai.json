@@ -1,20 +1,20 @@
 {
-  "updated": "2026-12-31T00:00:36+01:00",
-  "checked_at": "2026-12-31T00:00:36+01:00",
+  "updated": "2026-12-31T08:00:36+01:00",
+  "checked_at": "2026-12-31T08:00:36+01:00",
   "source": "OpenAI Admin API",
   "label": "OpenAI API",
   "status": "ok",
   "status_message": null,
-  "balance_usd": 9.9882,
+  "balance_usd": 9.9872,
   "balance_estimated": true,
-  "total_spend_usd": 0.0118,
+  "total_spend_usd": 0.0128,
   "month": "2026-12",
-  "month_spend_usd": 0.0118,
+  "month_spend_usd": 0.0128,
   "month_limit_usd": 10.0,
   "month_limit_source": "api_key",
   "month_spend_scope": "api_key",
   "month_spend_label": "Home Assistant",
-  "org_month_spend_usd": 0.0118,
+  "org_month_spend_usd": 0.0128,
   "key_found": true,
   "limit_enforcement": "inactive",
   "reloads": 0,
@@ -25,5 +25,5 @@
     "threshold_usd": 5.0,
     "target_usd": 10.0
   },
-  "key_spend_since_start_usd": 0.0118
+  "key_spend_since_start_usd": 0.0128
 }
