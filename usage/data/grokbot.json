@@ -1,14 +1,14 @@
 {
-  "updated": "2027-01-02T12:03+01:00",
-  "weekly_used_percent": 60.8,
+  "updated": "2027-01-02T16:10+01:00",
+  "weekly_used_percent": 61.7,
   "resets_at": "2027-01-04T23:56+01:00",
   "plan": "Grok Bot Plan",
   "by_bot": [
-    { "name": "GROK CLI", "share_percent": 33 },
-    { "name": "Main Grok Bot", "share_percent": 29 },
+    { "name": "GROK CLI", "share_percent": 32 },
+    { "name": "Main Grok Bot", "share_percent": 31 },
     { "name": "Filmsite Bot", "share_percent": 21 },
     { "name": "Jarvis", "share_percent": 14 },
-    { "name": "Deleted bots, group chats and other people's bots", "share_percent": 3 },
+    { "name": "Deleted bots, group chats and other people's bots", "share_percent": 2 },
     { "name": "Bilen", "share_percent": 0 },
     { "name": "Omarchy sync", "share_percent": 0 }
   ]
